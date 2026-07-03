@@ -33,19 +33,38 @@ export function createApp() {
   // 1. Secure HTTP headers.
   app.use(helmet());
 
-  // 2. CORS — only allow our known frontend origins; allow no-origin tools
-  //    (curl/Postman) in non-production for convenience.
-  app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || config.app.clientOrigins.includes(origin)) {
-          return callback(null, true);
-        }
-        return callback(new Error(`Origin not allowed by CORS: ${origin}`));
-      },
-      credentials: true,
-    })
-  );
+  // 2. CORS — allowlist strategy:
+  //    • No origin  → always allow (server-to-server, curl, Postman)
+  //    • Development → allow everything (DX convenience)
+  //    • Production  → allow any *.vercel.app subdomain (covers preview
+  //      deployments) PLUS any explicit origins in CLIENT_URL env var.
+  const corsOptions = {
+    origin(origin, callback) {
+      // No origin header (e.g. server-side call, Postman, curl)
+      if (!origin) return callback(null, true);
+
+      // In development, allow all origins
+      if (config.isDev) return callback(null, true);
+
+      // Always allow any Vercel deployment (prod + preview URLs)
+      if (origin.endsWith('.vercel.app')) return callback(null, true);
+
+      // Allow explicitly configured CLIENT_URL origins
+      if (config.app.clientOrigins.includes(origin)) return callback(null, true);
+
+      // Reject everything else in production
+      logger.warn({ origin }, 'CORS: rejected origin');
+      return callback(new Error(`Origin not allowed by CORS: ${origin}`));
+    },
+    credentials: true,
+    // Expose headers needed by the Angular HTTP client
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  };
+
+  app.use(cors(corsOptions));
+  // Handle preflight OPTIONS requests for all routes
+  app.options('*', cors(corsOptions));
 
   // 3. Parsers — JSON + urlencoded bodies, signed/unsigned cookies.
   app.use(express.json({ limit: '1mb' }));
