@@ -46,6 +46,9 @@ export function createApp() {
       // In development, allow all origins
       if (config.isDev) return callback(null, true);
 
+      // Always allow local development frontend
+      if (origin.startsWith('http://localhost:')) return callback(null, true);
+
       // Always allow any Vercel deployment (prod + preview URLs)
       if (origin.endsWith('.vercel.app')) return callback(null, true);
 
