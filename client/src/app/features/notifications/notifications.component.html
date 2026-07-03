@@ -1,0 +1,100 @@
+<section class="notif-page">
+  <header class="page-header">
+    <div>
+      <h1>Notifications</h1>
+      <p class="subtitle">
+        @if (unreadCount() > 0) {
+          You have {{ unreadCount() }} unread notification(s).
+        } @else {
+          You're all caught up. 🎉
+        }
+      </p>
+    </div>
+    <div class="header-actions">
+      <button mat-icon-button (click)="load()" matTooltip="Refresh" aria-label="Refresh">
+        <mat-icon>refresh</mat-icon>
+      </button>
+      <button mat-stroked-button [disabled]="!hasUnread()" (click)="markAllRead()">
+        <mat-icon>done_all</mat-icon> Mark all read
+      </button>
+    </div>
+  </header>
+
+  <mat-button-toggle-group
+    class="filter-group"
+    [value]="filter()"
+    (change)="setFilter($event.value)"
+    aria-label="Filter notifications"
+  >
+    <mat-button-toggle value="all">All</mat-button-toggle>
+    <mat-button-toggle value="unread">Unread</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (!loading() && notifications().length === 0) {
+    <mat-card class="empty-state">
+      <mat-icon>notifications_off</mat-icon>
+      <h3>No notifications</h3>
+      <p>
+        Reminders you receive will show up here. Set one up on the
+        <a routerLink="/reminders">Reminders</a> page.
+      </p>
+    </mat-card>
+  }
+
+  <div class="notif-list">
+    @for (n of notifications(); track n.id) {
+      <mat-card
+        class="notif-card"
+        [class.unread]="!n.isRead"
+        (click)="markRead(n)"
+      >
+        <div class="icon-col" [class.failed]="n.status === 'FAILED'">
+          <mat-icon>{{ iconFor(n.type) }}</mat-icon>
+        </div>
+
+        <div class="info-col">
+          <div class="title-row">
+            <span class="title">{{ n.title }}</span>
+            @if (!n.isRead) {
+              <span class="dot" aria-label="Unread"></span>
+            }
+          </div>
+          <p class="message">{{ n.message }}</p>
+          <span class="meta">
+            {{ n.createdAt | date: 'MMM d, h:mm a' }}
+            @if (n.status === 'FAILED') {
+              · <span class="failed-text">delivery failed</span>
+            }
+          </span>
+        </div>
+
+        <div class="action-col">
+          @if (!n.isRead) {
+            <button
+              mat-icon-button
+              matTooltip="Mark read"
+              aria-label="Mark read"
+              [disabled]="busyId() === n.id"
+              (click)="$event.stopPropagation(); markRead(n)"
+            >
+              <mat-icon>mark_email_read</mat-icon>
+            </button>
+          }
+          <button
+            mat-icon-button
+            matTooltip="Delete"
+            aria-label="Delete"
+            [disabled]="busyId() === n.id"
+            (click)="$event.stopPropagation(); remove(n)"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      </mat-card>
+    }
+  </div>
+</section>

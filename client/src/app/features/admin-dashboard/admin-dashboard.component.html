@@ -1,0 +1,150 @@
+<div class="admin-dashboard-container">
+  <!-- Header -->
+  <header class="admin-header">
+    <div class="header-text">
+      <h1>System Overview</h1>
+      <p class="subtitle">Monitor platform health and user activity.</p>
+    </div>
+    <div class="header-actions">
+      <button mat-flat-button color="primary" class="btn-gradient" (click)="downloadReport()" [disabled]="isExporting()">
+        <mat-icon>{{ isExporting() ? 'hourglass_empty' : 'assessment' }}</mat-icon> 
+        {{ isExporting() ? 'Exporting...' : 'Generate Report' }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Stats Grid -->
+  <div class="stats-grid" *ngIf="stats() as s">
+    <div class="stat-card cyan-card">
+      <div class="stat-icon"><mat-icon>group</mat-icon></div>
+      <div class="stat-content">
+        <span class="stat-label">Total Users</span>
+        <h2 class="stat-value">{{ s.users.total }}</h2>
+        <span class="stat-trend">{{ s.users.active }} Active Users</span>
+      </div>
+      <div class="stat-bg-icon"><mat-icon>group</mat-icon></div>
+    </div>
+
+    <div class="stat-card blue-card">
+      <div class="stat-icon"><mat-icon>medication</mat-icon></div>
+      <div class="stat-content">
+        <span class="stat-label">Total Medicines</span>
+        <h2 class="stat-value">{{ s.medicines }}</h2>
+        <span class="stat-trend text-blue">Tracked system-wide</span>
+      </div>
+      <div class="stat-bg-icon"><mat-icon>medication</mat-icon></div>
+    </div>
+
+    <div class="stat-card purple-card">
+      <div class="stat-icon"><mat-icon>description</mat-icon></div>
+      <div class="stat-content">
+        <span class="stat-label">Prescriptions</span>
+        <h2 class="stat-value">{{ s.prescriptions }}</h2>
+        <span class="stat-trend text-purple">Uploaded securely</span>
+      </div>
+      <div class="stat-bg-icon"><mat-icon>description</mat-icon></div>
+    </div>
+
+    <div class="stat-card amber-card">
+      <div class="stat-icon"><mat-icon>alarm</mat-icon></div>
+      <div class="stat-content">
+        <span class="stat-label">Active Reminders</span>
+        <h2 class="stat-value">{{ s.reminders }}</h2>
+        <span class="stat-trend text-amber">Delivered daily</span>
+      </div>
+      <div class="stat-bg-icon"><mat-icon>alarm</mat-icon></div>
+    </div>
+  </div>
+
+  <!-- Main Panels -->
+  <div class="panels-grid">
+    <div class="main-panel table-panel">
+      <div class="panel-header">
+        <h3>Recent Users</h3>
+        <button mat-icon-button><mat-icon>more_vert</mat-icon></button>
+      </div>
+      
+      <div class="table-container">
+        <table mat-table [dataSource]="latestUsers()">
+          <!-- Avatar Column -->
+          <ng-container matColumnDef="avatar">
+            <th mat-header-cell *matHeaderCellDef> User </th>
+            <td mat-cell *matCellDef="let user">
+              <img [src]="user.profileImageUrl || 'assets/default-avatar.png'" 
+                   (error)="$event.target.src='https://ui-avatars.com/api/?name='+user.fullName+'&background=random'" 
+                   class="user-avatar">
+            </td>
+          </ng-container>
+
+          <!-- Name Column -->
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef> Name </th>
+            <td mat-cell *matCellDef="let user" class="font-medium"> {{user.fullName}} </td>
+          </ng-container>
+
+          <!-- Email Column -->
+          <ng-container matColumnDef="email">
+            <th mat-header-cell *matHeaderCellDef> Email </th>
+            <td mat-cell *matCellDef="let user" class="text-gray"> {{user.email}} </td>
+          </ng-container>
+
+          <!-- Status Column -->
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef> Status </th>
+            <td mat-cell *matCellDef="let user">
+              <span class="status-chip" [class.active]="user.status === 'ACTIVE'" [class.blocked]="user.status === 'BLOCKED'">
+                {{user.status}}
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Joined Column -->
+          <ng-container matColumnDef="joined">
+            <th mat-header-cell *matHeaderCellDef> Joined </th>
+            <td mat-cell *matCellDef="let user" class="text-gray"> {{user.createdAt | date:'mediumDate'}} </td>
+          </ng-container>
+          
+          <!-- Actions Column -->
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef> Actions </th>
+            <td mat-cell *matCellDef="let user">
+              <button mat-icon-button color="primary"><mat-icon>visibility</mat-icon></button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="hover-row"></tr>
+        </table>
+      </div>
+    </div>
+    
+    <div class="main-panel alerts-panel">
+      <div class="panel-header">
+        <h3>System Alerts</h3>
+      </div>
+      <div class="alert-list">
+        <div class="alert-item success">
+          <div class="icon-wrap"><mat-icon>check_circle</mat-icon></div>
+          <div class="alert-content">
+            <h4>Database Backup</h4>
+            <p>Completed successfully at 03:00 AM</p>
+          </div>
+        </div>
+        <div class="alert-item warning">
+          <div class="icon-wrap"><mat-icon>warning</mat-icon></div>
+          <div class="alert-content">
+            <h4>API Rate Limit</h4>
+            <p>High traffic on Email service</p>
+          </div>
+        </div>
+        <div class="alert-item info">
+          <div class="icon-wrap"><mat-icon>info</mat-icon></div>
+          <div class="alert-content">
+            <h4>System Update</h4>
+            <p>Node v20.14 update available</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,66 @@
+# ───────────────────────────────────────────────
+# MediNotify AI — root .gitignore
+# Never commit secrets, build artifacts, or deps.
+# ───────────────────────────────────────────────
+
+# Dependencies
+node_modules/
+**/node_modules/
+.pnp/
+.pnp.js
+
+# Environment variables (NEVER commit real secrets)
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+!**/.env.example
+
+# Build outputs
+dist/
+build/
+out/
+**/dist/
+**/build/
+client/.angular/
+client/.angular/cache/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Testing / coverage
+coverage/
+**/coverage/
+*.lcov
+.nyc_output/
+
+# Prisma
+server/prisma/*.db
+server/prisma/dev.db*
+
+# Uploads (temp local files before Cloudinary)
+server/uploads/*
+!server/uploads/.gitkeep
+!server/uploads/.gitignore
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Misc
+*.tsbuildinfo
+.cache/
+tmp/
+temp/

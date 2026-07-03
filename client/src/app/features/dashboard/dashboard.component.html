@@ -1,0 +1,106 @@
+<div class="dashboard-container">
+  <!-- Header Section -->
+  <header class="dashboard-header" *ngIf="auth.user() as user">
+    <div class="greeting-box">
+      <h1 class="greeting">
+        {{ greeting() }}, <span class="name">{{ user.fullName.split(' ')[0] }}</span> 👋
+      </h1>
+      <p class="subtitle">Here is your health overview for today.</p>
+    </div>
+    <div class="date-pill">
+      <mat-icon>calendar_today</mat-icon>
+      <span>{{ currentDate() | date:'fullDate' }}</span>
+    </div>
+  </header>
+
+  <div class="dashboard-grid">
+    <!-- Top KPI Cards -->
+    <div class="kpi-row">
+      <!-- Adherence Card -->
+      <div class="kpi-card adherence-card">
+        <div class="card-icon"><mat-icon>favorite</mat-icon></div>
+        <div class="card-content">
+          <span class="card-title">Today's Adherence</span>
+          <h2 class="card-value">{{ adherenceRate }}%</h2>
+          <mat-progress-bar mode="determinate" [value]="adherenceRate" class="custom-progress"></mat-progress-bar>
+        </div>
+      </div>
+
+      <!-- Doses Card -->
+      <div class="kpi-card purple-card">
+        <div class="card-icon"><mat-icon>vaccines</mat-icon></div>
+        <div class="card-content">
+          <span class="card-title">Doses Scheduled</span>
+          <h2 class="card-value">{{ todayDoses().length }}</h2>
+          <span class="card-trend">For today</span>
+        </div>
+      </div>
+
+      <!-- Meds Card -->
+      <div class="kpi-card blue-card">
+        <div class="card-icon"><mat-icon>medication</mat-icon></div>
+        <div class="card-content">
+          <span class="card-title">Active Medicines</span>
+          <h2 class="card-value">{{ totalMedicines() }}</h2>
+          <span class="card-trend text-blue">In your cabinet</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Panels -->
+    <div class="panels-row">
+      <!-- Upcoming Dose -->
+      <div class="main-panel highlight-panel" *ngIf="nextDose">
+        <div class="panel-header">
+          <h3>Next Upcoming Dose</h3>
+          <mat-icon class="pulse-icon">notifications_active</mat-icon>
+        </div>
+        <div class="dose-highlight">
+          <div class="time-box">
+            <span class="time">{{ nextDose.scheduledFor | date:'shortTime' }}</span>
+          </div>
+          <div class="dose-details">
+            <h2>{{ nextDose.medicine?.name || 'Unknown Medicine' }}</h2>
+            <p>{{ nextDose.medicine?.dosage || 'Dosage not specified' }}</p>
+          </div>
+        </div>
+        <div class="dose-actions">
+          <button mat-flat-button color="primary" class="btn-gradient">Take Dose</button>
+          <button mat-stroked-button color="primary">Snooze</button>
+        </div>
+      </div>
+
+      <!-- No upcoming dose -->
+      <div class="main-panel empty-highlight" *ngIf="!nextDose && !loading()">
+        <div class="icon-wrap"><mat-icon>check_circle</mat-icon></div>
+        <h3>All Caught Up!</h3>
+        <p>You have no pending doses for today.</p>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="main-panel actions-panel">
+        <div class="panel-header">
+          <h3>Quick Actions</h3>
+        </div>
+        <div class="actions-grid">
+          <a routerLink="/medicines" class="action-btn">
+            <div class="icon-wrap blue"><mat-icon>add_circle</mat-icon></div>
+            <span>Add Medicine</span>
+          </a>
+          <a routerLink="/doses" class="action-btn">
+            <div class="icon-wrap purple"><mat-icon>playlist_add_check</mat-icon></div>
+            <span>Mark Doses</span>
+          </a>
+          <a routerLink="/prescriptions" class="action-btn">
+            <div class="icon-wrap amber"><mat-icon>document_scanner</mat-icon></div>
+            <span>Upload Script</span>
+          </a>
+          <a routerLink="/chat" class="action-btn">
+            <div class="icon-wrap pink"><mat-icon>smart_toy</mat-icon></div>
+            <span>Ask AI</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,18 @@
+/* ════════════════════════════════════════════════════════════════
+   Tailwind CSS v4 entry (processed by @tailwindcss/postcss).
+
+   Kept in a plain .css file (NOT styles.scss) on purpose: Sass and
+   Tailwind both want to own `@import`, so isolating Tailwind here avoids
+   ordering conflicts with Angular Material's `@use`.
+
+   We intentionally SKIP Tailwind's "preflight" (the `base` layer) so it
+   does not reset Angular Material's component base styles. We only load
+   the theme tokens and utility classes.
+   ════════════════════════════════════════════════════════════════ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Make the `dark:` variant respond to a `.dark` class on <html>,
+   toggled at runtime by ThemeService (explicit, user-controlled). */
+@custom-variant dark (&:where(.dark, .dark *));

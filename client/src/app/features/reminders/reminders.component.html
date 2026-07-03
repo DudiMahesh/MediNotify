@@ -1,0 +1,73 @@
+<section class="reminders-page">
+  <header class="page-header">
+    <div>
+      <h1>My Reminders</h1>
+      <p class="subtitle">Schedule when each medicine should be taken.</p>
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button routerLink="/doses">
+        <mat-icon>today</mat-icon> Today's doses
+      </button>
+      <button mat-flat-button color="primary" (click)="openForm()">
+        <mat-icon>add_alarm</mat-icon> New reminder
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (!loading() && reminders().length === 0) {
+    <mat-card class="empty-state">
+      <mat-icon>alarm_off</mat-icon>
+      <h3>No reminders yet</h3>
+      <p>Create a reminder to start getting dose schedules.</p>
+      <button mat-flat-button color="primary" (click)="openForm()">
+        <mat-icon>add_alarm</mat-icon> New reminder
+      </button>
+    </mat-card>
+  }
+
+  <div class="reminder-list">
+    @for (r of reminders(); track r.id) {
+      <mat-card class="reminder-card" [class.inactive]="!r.isActive">
+        <div class="time-col">
+          <span class="time">{{ r.timeOfDay }}</span>
+        </div>
+
+        <div class="info-col">
+          <h3 class="med-name">{{ r.medicine?.name || 'Medicine' }}</h3>
+          <span class="dosage">{{ r.medicine?.dosage }}</span>
+          <div class="chips">
+            <mat-chip-set>
+              <mat-chip>{{ recurrenceLabel(r) }}</mat-chip>
+              @if (r.isActive && r.nextRunAt) {
+                <mat-chip>Next: {{ r.nextRunAt | date: 'MMM d, h:mm a' }}</mat-chip>
+              }
+            </mat-chip-set>
+          </div>
+        </div>
+
+        <div class="action-col">
+          <mat-slide-toggle
+            [checked]="r.isActive"
+            (change)="toggleActive(r, $event.checked)"
+            matTooltip="Active"
+          ></mat-slide-toggle>
+          <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Actions">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #menu="matMenu">
+            <button mat-menu-item (click)="openForm(r)">
+              <mat-icon>edit</mat-icon> Edit
+            </button>
+            <button mat-menu-item (click)="deleteReminder(r)">
+              <mat-icon>delete</mat-icon> Delete
+            </button>
+          </mat-menu>
+        </div>
+      </mat-card>
+    }
+  </div>
+</section>

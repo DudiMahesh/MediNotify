@@ -1,0 +1,67 @@
+// ════════════════════════════════════════════════════════════════
+// MediNotify AI — Global Styles (Angular Material / Material 3)
+// Tailwind lives in `src/tailwind.css` (loaded separately via angular.json)
+// to avoid Sass vs Tailwind `@import` ordering conflicts.
+// ════════════════════════════════════════════════════════════════
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+
+  // Default to the light theme. ThemeService toggles the `.dark` class to
+  // switch; driving Material via `color-scheme` recolors all --mat-sys-*
+  // system variables automatically.
+  color-scheme: light;
+
+  &.dark {
+    color-scheme: dark;
+  }
+}
+
+body {
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  margin: 0;
+  height: 100%;
+}
+
+// ─── Small global helpers ──────────────────────────────────────
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+// ─── Toast (MatSnackBar) color variants ────────────────────────
+// panelClass set by ToastService; color the snackbar surface + text.
+.toast-success .mdc-snackbar__surface {
+  background-color: #16a34a !important; // green-600
+}
+.toast-error .mdc-snackbar__surface {
+  background-color: #dc2626 !important; // red-600
+}
+.toast-info .mdc-snackbar__surface {
+  background-color: #0284c7 !important; // sky-600
+}
+.toast-success,
+.toast-error,
+.toast-info {
+  .mdc-snackbar__label,
+  .mat-mdc-snack-bar-action {
+    color: #ffffff !important;
+  }
+}

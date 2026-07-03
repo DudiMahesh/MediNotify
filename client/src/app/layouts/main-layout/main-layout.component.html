@@ -1,0 +1,115 @@
+<div class="layout-wrapper" [class.dark]="theme.theme() === 'dark'">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo-box">
+        <mat-icon class="logo-icon">medical_services</mat-icon>
+      </div>
+      <span class="brand-text">MediNotify AI</span>
+    </div>
+
+    <nav class="nav-menu">
+      <span class="section-label">Main Menu</span>
+      
+      <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+        <div class="icon-wrap">
+          <mat-icon>dashboard</mat-icon>
+        </div>
+        <span>Dashboard</span>
+      </a>
+
+      @if (!isAdmin()) {
+        <a routerLink="/doses" routerLinkActive="active" class="nav-item">
+          <div class="icon-wrap">
+            <mat-icon>today</mat-icon>
+          </div>
+          <span>Today's Doses</span>
+        </a>
+        
+        <a routerLink="/medicines" routerLinkActive="active" class="nav-item">
+          <div class="icon-wrap">
+            <mat-icon>medication</mat-icon>
+          </div>
+          <span>Medicines</span>
+        </a>
+
+        <a routerLink="/reminders" routerLinkActive="active" class="nav-item">
+          <div class="icon-wrap">
+            <mat-icon>alarm</mat-icon>
+          </div>
+          <span>Reminders</span>
+        </a>
+
+        <a routerLink="/prescriptions" routerLinkActive="active" class="nav-item">
+          <div class="icon-wrap">
+            <mat-icon>description</mat-icon>
+          </div>
+          <span>Prescriptions</span>
+        </a>
+        
+
+      } @else {
+        <!-- Admin Routes -->
+        <a routerLink="/admin/users" routerLinkActive="active" class="nav-item">
+          <div class="icon-wrap">
+            <mat-icon>people</mat-icon>
+          </div>
+          <span>Manage Users</span>
+        </a>
+        <a routerLink="/admin/categories" routerLinkActive="active" class="nav-item">
+          <div class="icon-wrap">
+            <mat-icon>category</mat-icon>
+          </div>
+          <span>Categories</span>
+        </a>
+        <a routerLink="/admin/reports" routerLinkActive="active" class="nav-item">
+          <div class="icon-wrap">
+            <mat-icon>analytics</mat-icon>
+          </div>
+          <span>Reports</span>
+        </a>
+      }
+    </nav>
+
+    <div class="spacer"></div>
+
+    <div class="user-card" *ngIf="user() as u">
+      <img [src]="u.profileImageUrl || 'assets/default-avatar.png'" alt="Avatar" class="avatar" (error)="$event.target.src='https://ui-avatars.com/api/?name='+u.fullName+'&background=random'" />
+      <div class="user-info">
+        <span class="user-name">{{ u.fullName }}</span>
+        <span class="user-role">{{ u.role }}</span>
+      </div>
+      <button mat-icon-button (click)="logout()" class="logout-btn" matTooltip="Sign Out">
+        <mat-icon>logout</mat-icon>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="main-content">
+    <header class="topbar">
+      <div class="search-bar">
+        <mat-icon>search</mat-icon>
+        <input type="text" placeholder="Search medicines, reminders..." />
+      </div>
+
+      <div class="topbar-actions">
+        <button mat-icon-button (click)="theme.toggle()" class="action-btn" matTooltip="Toggle Theme">
+          <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
+
+        <button mat-icon-button routerLink="/notifications" class="action-btn" matTooltip="Notifications">
+          <mat-icon [matBadge]="notifications.unreadCount()" [matBadgeHidden]="notifications.unreadCount() === 0" matBadgeColor="warn">notifications</mat-icon>
+        </button>
+        
+        <button mat-icon-button routerLink="/profile" class="action-btn" matTooltip="My Profile">
+          <mat-icon>person</mat-icon>
+        </button>
+      </div>
+    </header>
+
+    <div class="content-scrollable">
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+</div>

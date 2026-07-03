@@ -1,0 +1,99 @@
+<section class="doses-page">
+  <header class="page-header">
+    <div>
+      <h1>Today's Doses</h1>
+      <p class="subtitle">
+        @if (pendingCount() > 0) {
+          {{ pendingCount() }} dose(s) waiting for you.
+        } @else {
+          You're all caught up for today. 🎉
+        }
+      </p>
+    </div>
+    <div class="header-actions">
+      <button mat-icon-button (click)="load()" matTooltip="Refresh" aria-label="Refresh">
+        <mat-icon>refresh</mat-icon>
+      </button>
+      <button mat-stroked-button routerLink="/reminders">
+        <mat-icon>alarm</mat-icon> Reminders
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (!loading() && doses().length === 0) {
+    <mat-card class="empty-state">
+      <mat-icon>event_available</mat-icon>
+      <h3>No doses scheduled for today</h3>
+      <p>
+        Doses appear here once a reminder fires. Set one up on the
+        <a routerLink="/reminders">Reminders</a> page.
+      </p>
+    </mat-card>
+  }
+
+  <div class="dose-list">
+    @for (dose of ordered(); track dose.id) {
+      <mat-card class="dose-card" [class.done]="dose.status !== 'PENDING'">
+        <div class="time-col">
+          <span class="time">{{ dose.scheduledFor | date: 'h:mm a' }}</span>
+        </div>
+
+        <div class="info-col">
+          <h3 class="med-name">{{ dose.medicine?.name || 'Medicine' }}</h3>
+          <span class="dosage">{{ dose.medicine?.dosage }}</span>
+          <mat-chip-set>
+            <mat-chip [color]="statusColor(dose.status)" highlighted>{{ dose.status | titlecase }}</mat-chip>
+            @if (dose.status === 'SNOOZED' && dose.snoozeUntil) {
+              <mat-chip>Until {{ dose.snoozeUntil | date: 'h:mm a' }}</mat-chip>
+            }
+          </mat-chip-set>
+        </div>
+
+        <div class="action-col">
+          @if (dose.status === 'PENDING' || dose.status === 'SNOOZED') {
+            <button
+              mat-flat-button
+              color="primary"
+              [disabled]="busyId() === dose.id"
+              (click)="mark(dose, 'TAKEN')"
+            >
+              <mat-icon>check</mat-icon> Taken
+            </button>
+            <button
+              mat-stroked-button
+              [disabled]="busyId() === dose.id"
+              (click)="mark(dose, 'SKIPPED')"
+            >
+              Skip
+            </button>
+            <button
+              mat-icon-button
+              [matMenuTriggerFor]="snoozeMenu"
+              [disabled]="busyId() === dose.id"
+              matTooltip="Snooze"
+              aria-label="Snooze"
+            >
+              <mat-icon>snooze</mat-icon>
+            </button>
+            <mat-menu #snoozeMenu="matMenu">
+              @for (m of snoozeOptions; track m) {
+                <button mat-menu-item (click)="snooze(dose, m)">{{ m }} minutes</button>
+              }
+            </mat-menu>
+          } @else {
+            <span class="responded">
+              {{ dose.status | titlecase }}
+              @if (dose.respondedAt) {
+                · {{ dose.respondedAt | date: 'h:mm a' }}
+              }
+            </span>
+          }
+        </div>
+      </mat-card>
+    }
+  </div>
+</section>

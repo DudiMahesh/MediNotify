@@ -1,0 +1,82 @@
+<div class="chat-container">
+  <div class="chat-header">
+    <div class="title-area">
+      <div class="icon-wrap">
+        <mat-icon>smart_toy</mat-icon>
+      </div>
+      <div>
+        <h1>MediNotify AI</h1>
+        <p class="subtitle">Powered by Google Gemini</p>
+      </div>
+    </div>
+    <div class="beta-badge">BETA</div>
+  </div>
+
+  <div class="chat-window" #scrollContainer>
+    <div class="empty-state" *ngIf="!initialLoad() && messages().length === 0">
+      <mat-icon>auto_awesome</mat-icon>
+      <h2>How can I help you today?</h2>
+      <p>Ask me about your medicines, side effects, or general health tips!</p>
+      
+      <div class="suggestion-chips">
+        <button (click)="newMessage.set('What are common side effects of Paracetamol?'); sendMessage()">
+          "Side effects of Paracetamol"
+        </button>
+        <button (click)="newMessage.set('How should I structure my daily medicine intake?'); sendMessage()">
+          "Daily intake structure"
+        </button>
+        <button (click)="newMessage.set('Why is it important to take medicines after food?'); sendMessage()">
+          "Medicine after food"
+        </button>
+      </div>
+    </div>
+
+    <div class="message-list">
+      <div *ngFor="let msg of messages()" class="message-wrapper" [class.user]="msg.role === 'USER'">
+        
+        <img *ngIf="msg.role === 'ASSISTANT'" src="assets/ai-avatar.png" 
+             (error)="$event.target.src='https://ui-avatars.com/api/?name=AI&background=0ea5e9&color=fff'" 
+             class="avatar">
+
+        <div class="message-bubble" [class.user]="msg.role === 'USER'">
+          <!-- A real implementation would parse markdown here -->
+          <div class="message-text">{{ msg.message }}</div>
+          <span class="message-time">{{ msg.createdAt | date:'shortTime' }}</span>
+        </div>
+
+        <img *ngIf="msg.role === 'USER' && auth.user() as u" 
+             [src]="u.profileImageUrl || 'assets/default-avatar.png'" 
+             (error)="$event.target.src='https://ui-avatars.com/api/?name='+u.fullName+'&background=random'" 
+             class="avatar">
+      </div>
+
+      <div class="message-wrapper" *ngIf="loading()">
+        <img src="assets/ai-avatar.png" (error)="$event.target.src='https://ui-avatars.com/api/?name=AI&background=0ea5e9&color=fff'" class="avatar">
+        <div class="message-bubble typing-indicator">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-input-area">
+    <div class="input-wrapper">
+      <input type="text" 
+             placeholder="Type your message..." 
+             [ngModel]="newMessage()" 
+             (ngModelChange)="newMessage.set($event)"
+             (keydown.enter)="sendMessage()"
+             [disabled]="loading() || initialLoad()">
+      
+      <button mat-icon-button color="primary" class="send-btn" 
+              (click)="sendMessage()" 
+              [disabled]="!newMessage().trim() || loading() || initialLoad()">
+        <mat-icon>send</mat-icon>
+      </button>
+    </div>
+    <div class="disclaimer">
+      <mat-icon>info</mat-icon>
+      MediNotify AI can make mistakes. Consider verifying important medical information with a doctor.
+    </div>
+  </div>
+</div>

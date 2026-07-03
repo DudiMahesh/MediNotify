@@ -1,0 +1,125 @@
+<section class="rx-page">
+  <header class="page-header">
+    <div>
+      <h1>My Prescriptions</h1>
+      <p class="subtitle">Upload and keep your prescription scans in one place.</p>
+    </div>
+    <div class="header-actions">
+      <button mat-icon-button (click)="load()" matTooltip="Refresh" aria-label="Refresh">
+        <mat-icon>refresh</mat-icon>
+      </button>
+      <button mat-stroked-button routerLink="/medicines">
+        <mat-icon>medication</mat-icon> Medicines
+      </button>
+    </div>
+  </header>
+
+  <!-- Upload form -->
+  <mat-card class="upload-card">
+    <div class="upload-grid">
+      <div class="drop-zone" [class.has-preview]="previewUrl">
+        @if (previewUrl) {
+          <img [src]="previewUrl" alt="Selected prescription preview" />
+          <button
+            mat-icon-button
+            class="clear-btn"
+            (click)="clearSelection()"
+            matTooltip="Remove"
+            aria-label="Remove selected image"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        } @else {
+          <label class="picker">
+            <mat-icon>upload_file</mat-icon>
+            <span>Choose an image (JPG/PNG/WebP, max 5 MB)</span>
+            <input type="file" accept="image/*" (change)="onFileSelected($event)" hidden />
+          </label>
+        }
+      </div>
+
+      <div class="fields">
+        <mat-form-field appearance="outline" class="w-full">
+          <mat-label>Title (optional)</mat-label>
+          <input matInput [(ngModel)]="title" maxlength="120" placeholder="e.g. Dr. Rao — Jun 2026" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="w-full">
+          <mat-label>Notes (optional)</mat-label>
+          <textarea matInput [(ngModel)]="notes" rows="3" maxlength="2000"></textarea>
+        </mat-form-field>
+
+        <button
+          mat-flat-button
+          color="primary"
+          class="!h-11"
+          [disabled]="!file || uploading()"
+          (click)="upload()"
+        >
+          <mat-icon>cloud_upload</mat-icon>
+          {{ uploading() ? 'Uploading…' : 'Upload prescription' }}
+        </button>
+      </div>
+    </div>
+  </mat-card>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (!loading() && prescriptions().length === 0) {
+    <mat-card class="empty-state">
+      <mat-icon>description</mat-icon>
+      <h3>No prescriptions yet</h3>
+      <p>Upload your first prescription scan using the form above.</p>
+    </mat-card>
+  }
+
+  <!-- Grid -->
+  <div class="rx-grid">
+    @for (p of prescriptions(); track p.id) {
+      <mat-card class="rx-card">
+        <div class="thumb" (click)="openImage(p.imageUrl)" matTooltip="Open full image">
+          <img [src]="p.imageUrl" [alt]="p.title || 'Prescription'" loading="lazy" />
+        </div>
+        <div class="rx-body">
+          <h3 class="rx-title">{{ p.title || 'Untitled prescription' }}</h3>
+          @if (p.notes) {
+            <p class="rx-notes">{{ p.notes }}</p>
+          }
+          <div class="rx-meta">
+            <span>{{ p.createdAt | date: 'MMM d, y' }}</span>
+            @if (p.medicineCount > 0) {
+              <span class="linked">· {{ p.medicineCount }} medicine(s)</span>
+            }
+          </div>
+        </div>
+        <div class="rx-actions">
+          <button mat-icon-button (click)="openImage(p.imageUrl)" matTooltip="View" aria-label="View">
+            <mat-icon>open_in_new</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            color="warn"
+            [disabled]="busyId() === p.id"
+            (click)="remove(p)"
+            matTooltip="Delete"
+            aria-label="Delete"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      </mat-card>
+    }
+  </div>
+
+  @if (meta().total > meta().limit) {
+    <mat-paginator
+      [length]="meta().total"
+      [pageSize]="meta().limit"
+      [pageIndex]="meta().page - 1"
+      [hidePageSize]="true"
+      (page)="onPage($event)"
+    ></mat-paginator>
+  }
+</section>

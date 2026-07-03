@@ -1,0 +1,165 @@
+<div class="profile-container">
+  <mat-card class="profile-card">
+    <mat-card-header>
+      <mat-card-title>My Profile</mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      <!-- Avatar Section -->
+      <div class="avatar-section">
+        <div class="avatar-wrapper">
+          @if (user()?.profileImageUrl) {
+            <img [src]="user()!.profileImageUrl" alt="Profile" class="avatar" />
+          } @else {
+            <div class="avatar-placeholder">
+              <mat-icon>person</mat-icon>
+            </div>
+          }
+        </div>
+        <div class="avatar-actions">
+          <input
+            type="file"
+            #fileInput
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            (change)="onFileSelected($event)"
+            style="display: none"
+          />
+          <button
+            mat-raised-button
+            color="primary"
+            (click)="fileInput.click()"
+            [disabled]="uploadingAvatar()"
+          >
+            <mat-icon>upload</mat-icon>
+            Upload Image
+          </button>
+          @if (user()?.profileImageUrl) {
+            <button
+              mat-stroked-button
+              color="warn"
+              (click)="removeAvatar()"
+              [disabled]="uploadingAvatar()"
+            >
+              <mat-icon>delete</mat-icon>
+              Remove
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Profile Info -->
+      <form [formGroup]="profileForm" (ngSubmit)="updateProfile()" class="profile-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Full Name</mat-label>
+          <input matInput formControlName="fullName" />
+          @if (profileForm.controls.fullName.hasError('required')) {
+            <mat-error>Full name is required</mat-error>
+          }
+          @if (profileForm.controls.fullName.hasError('minlength')) {
+            <mat-error>Name is too short</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input matInput [value]="user()?.email" disabled />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Phone (optional)</mat-label>
+          <input matInput formControlName="phone" />
+          @if (profileForm.controls.phone.hasError('pattern')) {
+            <mat-error>Invalid phone number</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Role</mat-label>
+          <input matInput [value]="user()?.role" disabled />
+        </mat-form-field>
+
+        <button
+          mat-raised-button
+          color="primary"
+          type="submit"
+          [disabled]="profileForm.invalid || loading()"
+        >
+          Update Profile
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Change Password Card -->
+  <mat-card class="profile-card">
+    <mat-card-header>
+      <mat-card-title>Change Password</mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="password-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Current Password</mat-label>
+          <input matInput type="password" formControlName="currentPassword" />
+          @if (passwordForm.controls.currentPassword.hasError('required')) {
+            <mat-error>Current password is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>New Password</mat-label>
+          <input matInput type="password" formControlName="newPassword" />
+          @if (passwordForm.controls.newPassword.hasError('required')) {
+            <mat-error>New password is required</mat-error>
+          }
+          @if (passwordForm.controls.newPassword.hasError('minlength')) {
+            <mat-error>Must be at least 8 characters</mat-error>
+          }
+          @if (passwordForm.controls.newPassword.hasError('pattern')) {
+            <mat-error>Must contain uppercase, lowercase, and number</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Confirm Password</mat-label>
+          <input matInput type="password" formControlName="confirmPassword" />
+          @if (passwordForm.controls.confirmPassword.hasError('required')) {
+            <mat-error>Please confirm your password</mat-error>
+          }
+        </mat-form-field>
+
+        <button
+          mat-raised-button
+          color="primary"
+          type="submit"
+          [disabled]="passwordForm.invalid || loading()"
+        >
+          Change Password
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Danger Zone -->
+  <mat-card class="profile-card danger-card">
+    <mat-card-header>
+      <mat-card-title>Danger Zone</mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      <p class="danger-text">
+        Once you delete your account, there is no going back. This will permanently delete your
+        profile and all associated data.
+      </p>
+      <button
+        mat-raised-button
+        color="warn"
+        (click)="deleteAccount()"
+        [disabled]="loading()"
+      >
+        <mat-icon>delete_forever</mat-icon>
+        Delete My Account
+      </button>
+    </mat-card-content>
+  </mat-card>
+</div>

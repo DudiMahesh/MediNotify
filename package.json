@@ -1,0 +1,29 @@
+{
+  "name": "medinotify-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MediNotify AI - Smart Automatic Medicine Reminder & Health Assistant (MCA Major Project)",
+  "author": "Mahesh",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "// --- combined ---": "Run both client and server together for local development",
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,green\" \"npm:dev:server\" \"npm:dev:client\"",
+    "// --- server ---": "Express API workspace shortcuts",
+    "dev:server": "npm --prefix server run dev",
+    "start:server": "npm --prefix server start",
+    "// --- client ---": "Angular SPA workspace shortcuts",
+    "dev:client": "npm --prefix client start",
+    "build:client": "npm --prefix client run build",
+    "// --- quality ---": "Run lint/test across both apps",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "test": "npm --prefix server test && npm --prefix client test -- --watch=false",
+    "// --- setup ---": "Install dependencies for both workspaces",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.3"
+  }
+}

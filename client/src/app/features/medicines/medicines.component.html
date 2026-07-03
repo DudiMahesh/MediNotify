@@ -1,0 +1,136 @@
+<section class="medicines-page">
+  <header class="page-header">
+    <div>
+      <h1>My Medicines</h1>
+      <p class="subtitle">Manage the medicines you're tracking.</p>
+    </div>
+    <button mat-flat-button color="primary" (click)="openForm()">
+      <mat-icon>add</mat-icon> Add medicine
+    </button>
+  </header>
+
+  <!-- Filters -->
+  <div class="toolbar">
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-label>Search by name</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input
+        matInput
+        [ngModel]="search"
+        (ngModelChange)="onSearchChange($event)"
+        placeholder="e.g. Paracetamol"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Category</mat-label>
+      <mat-select [(ngModel)]="categoryId" (selectionChange)="onFilterChange()">
+        <mat-option [value]="''">All categories</mat-option>
+        @for (cat of categories(); track cat.id) {
+          <mat-option [value]="cat.id">{{ cat.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Frequency</mat-label>
+      <mat-select [(ngModel)]="frequency" (selectionChange)="onFilterChange()">
+        <mat-option [value]="''">All</mat-option>
+        @for (opt of frequencyOptions; track opt.value) {
+          <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  <!-- Empty state -->
+  @if (!loading() && medicines().length === 0) {
+    <mat-card class="empty-state">
+      <mat-icon>medication</mat-icon>
+      <h3>No medicines found</h3>
+      <p>
+        @if (search || categoryId || frequency) {
+          Try clearing your filters, or add a new medicine.
+        } @else {
+          Add your first medicine to start tracking it.
+        }
+      </p>
+      <button mat-flat-button color="primary" (click)="openForm()">
+        <mat-icon>add</mat-icon> Add medicine
+      </button>
+    </mat-card>
+  }
+
+  <!-- List -->
+  <div class="medicine-grid">
+    @for (med of medicines(); track med.id) {
+      <mat-card class="medicine-card">
+        <div class="card-top">
+          <div>
+            <h3 class="med-name">{{ med.name }}</h3>
+            <span class="dosage">{{ med.dosage }}</span>
+          </div>
+          <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Actions">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #menu="matMenu">
+            <button mat-menu-item (click)="openForm(med)">
+              <mat-icon>edit</mat-icon> Edit
+            </button>
+            <button mat-menu-item (click)="deleteMedicine(med)">
+              <mat-icon color="warn">delete</mat-icon> Delete
+            </button>
+          </mat-menu>
+        </div>
+
+        <div class="chips">
+          <mat-chip-set>
+            <mat-chip>{{ med.frequency | titlecase }}</mat-chip>
+            <mat-chip>{{ foodTimingLabel(med.foodTiming) }}</mat-chip>
+            @if (med.category) {
+              <mat-chip color="primary" highlighted>{{ med.category.name }}</mat-chip>
+            }
+          </mat-chip-set>
+        </div>
+
+        <dl class="meta-list">
+          <div>
+            <dt>Starts</dt>
+            <dd>{{ med.startDate | date: 'mediumDate' }}</dd>
+          </div>
+          @if (med.endDate) {
+            <div>
+              <dt>Ends</dt>
+              <dd>{{ med.endDate | date: 'mediumDate' }}</dd>
+            </div>
+          }
+          @if (med.quantity !== null) {
+            <div>
+              <dt>In stock</dt>
+              <dd>{{ med.quantity }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (med.notes) {
+          <p class="notes" [matTooltip]="med.notes">{{ med.notes }}</p>
+        }
+      </mat-card>
+    }
+  </div>
+
+  <!-- Pagination -->
+  @if (meta().total > 0) {
+    <mat-paginator
+      [length]="meta().total"
+      [pageSize]="meta().limit"
+      [pageIndex]="meta().page - 1"
+      [hidePageSize]="true"
+      (page)="onPage($event)"
+    ></mat-paginator>
+  }
+</section>

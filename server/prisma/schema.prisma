@@ -1,0 +1,342 @@
+// ════════════════════════════════════════════════════════════════
+// MediNotify AI — Prisma Schema (PostgreSQL / NeonDB)
+//
+// Design principles:
+//  • Normalized (3NF): roles & categories are their own tables.
+//  • cuid() primary keys (collision-resistant, URL-safe, non-guessable).
+//  • Explicit indexes on every foreign key and hot query path.
+//  • Soft deletes (deletedAt) on user-owned, restorable entities.
+//  • snake_case table names via @@map for clean SQL; camelCase in code.
+//  • Sensible onDelete rules (Cascade for owned data, SetNull/Restrict
+//    where history must survive).
+// ════════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled connection (runtime)
+  directUrl = env("DIRECT_URL")   // direct connection (migrations)
+}
+
+// ─── Enums ──────────────────────────────────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum MedicineFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  CUSTOM
+}
+
+enum FoodTiming {
+  BEFORE_FOOD
+  AFTER_FOOD
+  ANYTIME
+}
+
+/// Lifecycle of a single scheduled dose.
+enum DoseStatus {
+  PENDING
+  TAKEN
+  SKIPPED
+  SNOOZED
+}
+
+enum NotificationType {
+  EMAIL
+  BROWSER
+  SYSTEM
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  READ
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+enum ReportType {
+  ADHERENCE
+  MEDICINE_HISTORY
+  REMINDER_HISTORY
+}
+
+enum ReportFormat {
+  PDF
+  CSV
+}
+
+// ─── Roles & Users ──────────────────────────────────────────────
+
+/// Normalized role table (USER, ADMIN). RBAC reads the role name.
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model User {
+  id                   String     @id @default(cuid())
+  fullName             String
+  email                String     @unique
+  phone                String?
+  passwordHash         String
+  status               UserStatus @default(ACTIVE)
+  profileImageUrl      String?
+  profileImagePublicId String? // Cloudinary public_id (for deletion)
+
+  // Forgot-password flow (token is stored hashed, never in plaintext).
+  resetTokenHash   String?
+  resetTokenExpiry DateTime?
+  lastLoginAt      DateTime?
+
+  // Role relationship — Restrict prevents deleting a role still in use.
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  // Owned data
+  medicines       Medicine[]
+  reminders       Reminder[]
+  reminderHistory ReminderHistory[]
+  notifications   Notification[]
+  prescriptions   Prescription[]
+  aiChats         AIChatHistory[]
+  reports         Report[]
+  auditLogs       AuditLog[]        @relation("ActorAuditLogs")
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // soft delete
+
+  @@index([roleId])
+  @@index([status])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+// ─── Medicines & Categories ─────────────────────────────────────
+
+model MedicineCategory {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  description String?
+  medicines   Medicine[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("medicine_categories")
+}
+
+model Medicine {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  categoryId String?
+  category   MedicineCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  name       String
+  dosage     String // e.g. "500mg", "2 tablets"
+  quantity   Int? // units in stock
+  frequency  MedicineFrequency @default(DAILY)
+  foodTiming FoodTiming        @default(ANYTIME)
+  startDate  DateTime
+  endDate    DateTime?
+  notes      String?
+
+  // Optional link to an uploaded prescription image.
+  prescriptionId String?
+  prescription   Prescription? @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+
+  reminders       Reminder[]
+  reminderHistory ReminderHistory[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // soft delete
+
+  @@index([userId])
+  @@index([categoryId])
+  @@index([prescriptionId])
+  @@index([name])
+  @@index([deletedAt])
+  @@map("medicines")
+}
+
+// ─── Reminders & History ────────────────────────────────────────
+
+model Reminder {
+  id         String   @id @default(cuid())
+  medicineId String
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  timeOfDay  String            @db.VarChar(5) // "HH:mm" (24h, user local)
+  frequency  MedicineFrequency @default(DAILY)
+  daysOfWeek Int[] // 0=Sun..6=Sat, used when frequency = WEEKLY
+  dayOfMonth Int? // 1..31, used when frequency = MONTHLY
+  isActive   Boolean           @default(true)
+
+  // The scheduler (node-cron) scans active reminders by nextRunAt.
+  nextRunAt DateTime?
+  lastRunAt DateTime?
+
+  history ReminderHistory[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([medicineId])
+  @@index([isActive, nextRunAt]) // hot path for the cron scan
+  @@map("reminders")
+}
+
+model ReminderHistory {
+  id         String   @id @default(cuid())
+  reminderId String
+  reminder   Reminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medicineId String
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+
+  scheduledFor DateTime
+  status       DoseStatus @default(PENDING)
+  respondedAt  DateTime?
+  snoozeUntil  DateTime?
+
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, scheduledFor])
+  @@index([status])
+  @@index([reminderId])
+  @@map("reminder_history")
+}
+
+// ─── Notifications ──────────────────────────────────────────────
+
+model Notification {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type    NotificationType
+  title   String
+  message String
+  status  NotificationStatus @default(PENDING)
+
+  reminderHistoryId String?
+  reminderHistory   ReminderHistory? @relation(fields: [reminderHistoryId], references: [id], onDelete: SetNull)
+
+  sentAt DateTime?
+  readAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("notifications")
+}
+
+// ─── Prescriptions ──────────────────────────────────────────────
+
+model Prescription {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title         String?
+  notes         String?
+  imageUrl      String
+  imagePublicId String? // Cloudinary public_id
+
+  medicines Medicine[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // soft delete
+
+  @@index([userId])
+  @@index([deletedAt])
+  @@map("prescriptions")
+}
+
+// ─── AI Chat History ────────────────────────────────────────────
+
+model AIChatHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String? // groups messages into a conversation
+  role      ChatRole
+  message   String
+  tokens    Int? // approx token usage, for admin AI-usage stats
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([sessionId])
+  @@map("ai_chat_history")
+}
+
+// ─── Reports ────────────────────────────────────────────────────
+
+model Report {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type        ReportType
+  format      ReportFormat @default(PDF)
+  title       String
+  fileUrl     String? // Cloudinary/storage URL if persisted
+  periodStart DateTime?
+  periodEnd   DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("reports")
+}
+
+// ─── Audit Logs ─────────────────────────────────────────────────
+
+/// Immutable record of admin/security-relevant actions.
+model AuditLog {
+  id      String  @id @default(cuid())
+  actorId String? // null if the actor was deleted; log survives
+  actor   User?   @relation("ActorAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
+
+  action    String // e.g. "USER_BLOCKED", "MEDICINE_DELETED"
+  entity    String? // affected entity type, e.g. "User"
+  entityId  String? // affected entity id
+  metadata  Json? // arbitrary contextual detail
+  ipAddress String?
+  userAgent String?
+
+  createdAt DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
