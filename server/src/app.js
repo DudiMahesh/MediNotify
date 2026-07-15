@@ -67,7 +67,7 @@ export function createApp() {
 
   app.use(cors(corsOptions));
   // Handle preflight OPTIONS requests for all routes
-  app.options('*', cors(corsOptions));
+  app.options(/.*/, cors(corsOptions));
 
   // 3. Parsers — JSON + urlencoded bodies, signed/unsigned cookies.
   app.use(express.json({ limit: '1mb' }));
