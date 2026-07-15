@@ -16,7 +16,7 @@ services:
       - key: API_VERSION
         value: v1
       - key: CLIENT_URL
-        sync: false          # set this in Render dashboard → your Vercel URL
+        value: https://medi-notify.vercel.app
       - key: DATABASE_URL
         sync: false          # set in Render dashboard
       - key: DIRECT_URL
