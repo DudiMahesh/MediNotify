@@ -23,6 +23,26 @@ export interface UserListResult {
   meta: PaginationMeta;
 }
 
+export interface Category {
+  id: string;
+  name: string;
+  description?: string;
+  _count: { medicines: number };
+  createdAt: string;
+}
+
+export interface Report {
+  id: string;
+  type: string;
+  format: string;
+  title: string;
+  fileUrl?: string;
+  periodStart?: string;
+  periodEnd?: string;
+  createdAt: string;
+  user: { fullName: string; email: string };
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly http = inject(HttpClient);
@@ -48,5 +68,23 @@ export class AdminService {
     return this.http
       .patch<ApiResponse<{ user: User }>>(`${this.baseUrl}/users/${id}/status`, { status })
       .pipe(map(res => res.data.user));
+  }
+
+  deleteUser(id: string): Observable<void> {
+    return this.http
+      .delete<ApiResponse<null>>(`${this.baseUrl}/users/${id}`)
+      .pipe(map(() => void 0));
+  }
+
+  listCategories(): Observable<Category[]> {
+    return this.http
+      .get<ApiResponse<{ categories: Category[] }>>(`${this.baseUrl}/categories`)
+      .pipe(map(res => res.data.categories));
+  }
+
+  listReports(): Observable<Report[]> {
+    return this.http
+      .get<ApiResponse<{ reports: Report[] }>>(`${this.baseUrl}/reports`)
+      .pipe(map(res => res.data.reports));
   }
 }

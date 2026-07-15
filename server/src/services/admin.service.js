@@ -53,14 +53,40 @@ export class AdminService {
 
   async updateUserStatus(userId, status) {
     const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw ApiError.notFound('User not found');
-
+    if (!user) throw new AppError('User not found', 404);
     const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: { status }
     });
-
     return updatedUser;
+  }
+
+  async deleteUser(userId) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new AppError('User not found', 404);
+    // Soft delete
+    await prisma.user.update({
+      where: { id: userId },
+      data: { deletedAt: new Date() }
+    });
+    return { deleted: true };
+  }
+
+  async listCategories() {
+    const categories = await prisma.medicineCategory.findMany({
+      orderBy: { name: 'asc' },
+      include: { _count: { select: { medicines: true } } }
+    });
+    return categories;
+  }
+
+  async listReports() {
+    const reports = await prisma.report.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      include: { user: { select: { fullName: true, email: true } } }
+    });
+    return reports;
   }
 }
 
